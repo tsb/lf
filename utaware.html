@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>連撃シミュレーター</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Segoe UI", "Meiryo", sans-serif; background: #1a1a1a; padding: 20px; color: #e0e0e0; }
+        .container { max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .panel { background: #2d2d2d; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.5); border: 1px solid #404040; }
+        .panel h2 { border-bottom: 2px solid #667eea; padding-bottom: 10px; margin-bottom: 15px; color: #ffffff; font-size: 1.2em; }
+        #characterList { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        .charButton { padding: 8px 12px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: all 0.2s; user-select: none; }
+        .charButton:hover { background: #764ba2; }
+        .position-section { margin-bottom: 15px; }
+        .position-section-label { color: #ff9800; font-weight: bold; margin-bottom: 8px; font-size: 0.95em; }
+        .position-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .positionSlot { padding: 12px; background: #333333; border: 2px dashed #555; border-radius: 6px; text-align: center; cursor: pointer; transition: all 0.2s; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #e0e0e0; font-size: 0.9em; }
+        .positionSlot:hover { background: #404040; border-color: #667eea; }
+        .positionSlot.filled { background: #2a3a4a; border: 2px solid #667eea; }
+        #mirrorConfig { display: flex; flex-direction: column; gap: 15px; max-height: 400px; overflow-y: auto; }
+        .mirror-config-item { padding: 12px; background: #333333; border-radius: 4px; border-left: 3px solid #667eea; }
+        .mirror-config-item h4 { margin-bottom: 10px; color: #ffffff; font-size: 0.95em; }
+        .mirror-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+        .mirror-slot { display: flex; flex-direction: column; gap: 4px; }
+        .mirror-slot label { font-size: 0.85em; font-weight: bold; color: #aaa; }
+        .mirror-slot select { padding: 6px; border: 1px solid #555; border-radius: 4px; font-size: 0.85em; background: #404040; color: #e0e0e0; }
+        .control-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+        .control-group label { font-weight: bold; color: #ffffff; }
+        .control-group select, .control-group input { padding: 8px; border: 1px solid #555; border-radius: 4px; font-size: 0.9em; background: #404040; color: #e0e0e0; }
+        .skill-radio-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; padding: 10px; background: #333333; border-radius: 4px; border: 1px solid #404040; }
+        .skill-radio-item { display: flex; align-items: center; gap: 10px; }
+        .skill-radio-item input[type="radio"] { cursor: pointer; width: 18px; height: 18px; accent-color: #667eea; }
+        .skill-radio-item label { cursor: pointer; margin: 0; color: #e0e0e0; }
+        .btn { padding: 10px 15px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; }
+        .btn:hover { background: #764ba2; }
+        .btn-secondary { background: #555; }
+        .btn-secondary:hover { background: #666; }
+        #actionQueue { background: #333333; padding: 10px; border-radius: 4px; max-height: 250px; overflow-y: auto; margin-top: 10px; border: 1px solid #404040; }
+        #actionQueue p { color: #888; }
+        .queue-item { padding: 8px; background: #2a2a2a; margin-bottom: 6px; border-left: 3px solid #667eea; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9em; }
+        .queue-item-text { color: #e0e0e0; }
+        .queue-item-btn { padding: 4px 8px; background: #f44336; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.8em; }
+        .queue-item-btn:hover { background: #da190b; }
+        #simStatus { padding: 12px; background: #2a3a3a; border-radius: 4px; color: #a0d4d4; font-weight: bold; text-align: center; margin-top: 10px; border: 1px solid #3a4a4a; }
+        .full-width-panel { background: #2d2d2d; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.5); border: 1px solid #404040; margin-top: 20px; }
+        .full-width-panel h2 { border-bottom: 2px solid #667eea; padding-bottom: 10px; margin-bottom: 15px; color: #ffffff; }
+        #timelineHeader { background: #2a2a3a; padding: 12px; border-radius: 4px; margin-bottom: 15px; font-weight: bold; color: #667eea; border: 1px solid #404040; }
+        #timeline { background: #333333; padding: 15px; border-radius: 8px; border: 1px solid #404040; display: flex; flex-direction: column; gap: 10px; }
+        .timeline-entry { padding: 10px; background: #2d2d2d; border-left: 3px solid; border-radius: 4px; flex-shrink: 0; }
+        .timeline-cts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
+        .char-ct { padding: 8px; background: #3a3a4a; border-radius: 4px; font-size: 0.85em; }
+        .char-ct strong { color: #667eea; }
+        .char-ct div { color: #ccc; }
+        .button-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .switch-group { margin-bottom: 15px; }
+        .switch-label { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: #ffffff; font-weight: bold; }
+        .switch-toggle { width: 50px; height: 26px; background: #555; border-radius: 13px; position: relative; cursor: pointer; transition: all 0.3s; }
+        .switch-toggle.active { background: #667eea; }
+        .switch-toggle::after { content: ''; position: absolute; width: 22px; height: 22px; background: white; border-radius: 11px; top: 2px; left: 2px; transition: all 0.3s; }
+        .switch-toggle.active::after { left: 26px; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #2d2d2d; }
+        ::-webkit-scrollbar-thumb { background: #667eea; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #764ba2; }
+        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<!-- ★★★ 協撃ログ表示パネル ★★★ -->
+<div id="cooperativePanel" style="
+    background: linear-gradient(135deg, #2a0a0a 0%, #1a0000 100%);
+    border: 2px solid #c01530;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+    display: none;
+    box-shadow: 0 4px 6px rgba(192, 21, 47, 0.3);
+">
+    <div style="color: #ff4455; font-weight: bold; margin-bottom: 10px; font-size: 16px; display: flex; align-items: center;">
+        🔥 協撃ログ
+        <button onclick="clearCooperativeLogButton()" style="
+            background: #555;
+            color: #fff;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: auto;
+            font-size: 12px;
+        ">クリア</button>
+    </div>
+    <div id="cooperativeLogContent" style="
+        max-height: 200px;
+        overflow-y: auto;
+        background: #0a0a0a;
+        border-radius: 4px;
+        padding: 10px;
+        border: 1px solid #333;
+    ">
+        <!-- ここに協撃ログが表示される -->
+    </div>
+</div>
+
+    <div class="container">
+        <div class="panel">
+            <h2>📋 キャラクター</h2>
+            <div id="characterList"></div>
+            
+            <h2 style="margin-top: 20px;">🎯 配置</h2>
+            
+            <div class="position-section">
+                <div class="position-section-label">🔥 前衛</div>
+                <div class="position-grid" id="frontPositions"></div>
+            </div>
+            
+            <div class="position-section">
+                <div class="position-section-label">❄️ 後衛</div>
+                <div class="position-grid" id="backPositions"></div>
+            </div>
+            
+            <h2 style="margin-top: 20px;">⚙️ シミュレーション設定</h2>
+            <div class="switch-group">
+                <div class="switch-label">
+                    スキップモード
+                    <div class="switch-toggle" id="skipToggle" onclick="toggleSkipMode()"></div>
+                </div>
+                <div style="font-size: 0.85em; color: #aaa;">
+                    ON: 待機無効＝CT不足時はスキップ<br>
+                    OFF: 待機有効＝CT充足まで待機（※ロスフラとは逆）
+                </div>
+            </div>
+            <div class="control-group">
+                <label>実行時間（秒）:</label>
+                <select id="simDuration">
+                    <option value="40">40秒</option>
+                    <option value="90">90秒</option>
+                    <option value="120">120秒</option>
+                    <option value="180" selected>180秒</option>
+                </select>
+            </div>
+            <div class="button-group">
+                <button class="btn" onclick="updateSimulation()">更新</button>
+                <button class="btn btn-secondary" onclick="clearQueue()">リセット</button>
+            </div>
+            <div id="simStatus"></div>
+        </div>
+
+	<!-- 変更箇所：mirrorConfig のスタイル -->
+	<div class="panel" style="grid-column: 2;">
+	    <h2>✨ 鏡</h2>
+	    <div id="mirrorConfig" style="max-height: 800px; overflow-y: auto; padding-right: 8px;"></div>
+	</div>
+
+        <div class="panel">
+            <h2>⚡ 連撃（ループあり。最後まで到達したら最初に戻る）</h2>
+            <div class="control-group">
+                <label>キャラクター:</label>
+                <select id="actionCharSelect"></select>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="font-weight: bold; color: #ffffff; display: block; margin-bottom: 8px;">スキル:</label>
+                <div class="skill-radio-group">
+                    <div class="skill-radio-item">
+                        <input type="radio" id="skill-a" name="skillSelect" value="A">
+                        <label for="skill-a">初段のみ</label>
+                    </div>
+                    <div class="skill-radio-item">
+                        <input type="radio" id="skill-ab" name="skillSelect" value="AB">
+                        <label for="skill-ab">弐段</label>
+                    </div>
+                    <div class="skill-radio-item">
+                        <input type="radio" id="skill-abc" name="skillSelect" value="ABC">
+                        <label for="skill-abc">参段</label>
+                    </div>
+                    <div class="skill-radio-item">
+                        <input type="radio" id="skill-ab-or-abc" name="skillSelect" value="AB/ABC" checked>
+                        <label for="skill-ab-or-abc">弐段or参段（デフォルト）</label>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="addActionToQueue()">追加</button>
+            <div id="actionQueue" style="max-height: 800px; overflow-y: auto; padding-right: 8px;"></div>
+
+        </div>
+    </div>
+
+    <div class="full-width-panel">
+        <h2>📊 タイムライン</h2>
+        <div id="timelineHeader"></div>
+        <div id="timeline"></div>
+    </div>
+
+<!-- データファイル（最初） -->
+<script src="data.js"></script>
+
+<!-- コア機能 -->
+<script src="simulation-core.js"></script>
+
+<!-- タイムライン -->
+<script src="simulation-timeline.js"></script>
+
+<!-- 実行エンジン -->
+<script src="simulation-executor.js"></script>
+
+<!-- シミュレーション（updateSimulationを定義） -->
+<script src="simulation.js"></script>
+
+<!-- UIコントローラー（最後） -->
+<script src="app.js"></script>
+    <script>initializeApp();</script>
+</body>
+</html>
